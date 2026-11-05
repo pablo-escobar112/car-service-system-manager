@@ -31,7 +31,7 @@
 docker compose up -d
 ```
 
-3. Передайте приложению тот же пароль через переменную CARSERVICE_DB_PASSWORD и запустите его (Windows):
+3. Задайте тот же пароль в переменной CARSERVICE_DB_PASSWORD и запустите приложение на Windows:
 
 ```powershell
 $env:CARSERVICE_DB_PASSWORD = "ваш-пароль"
