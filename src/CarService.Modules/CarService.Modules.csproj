@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CarService.Contracts\CarService.Contracts.csproj" />
+    <ProjectReference Include="..\CarService.Data\CarService.Data.csproj" />
+  </ItemGroup>
+</Project>
