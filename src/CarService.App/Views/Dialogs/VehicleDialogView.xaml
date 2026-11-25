@@ -1,0 +1,22 @@
+<UserControl x:Class="CarService.App.Views.Dialogs.VehicleDialogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Width="420" Margin="0,-16,0,0">
+        <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,16,0,6" Text="Владелец" />
+        <ComboBox Style="{StaticResource Input.ComboBox}" ItemsSource="{Binding Customers}" SelectedItem="{Binding Customer}">
+            <ComboBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Style="{StaticResource Text.Body}" Text="{Binding FullName}" />
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,16,0,6" Text="Марка" />
+        <TextBox Style="{StaticResource Input.TextBox}" Text="{Binding Make, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,16,0,6" Text="Модель" />
+        <TextBox Style="{StaticResource Input.TextBox}" Text="{Binding Model, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,16,0,6" Text="Госномер" />
+        <TextBox Style="{StaticResource Input.TextBox}" Text="{Binding Plate, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,16,0,6" Text="Год выпуска" />
+        <TextBox Style="{StaticResource Input.TextBox}" Text="{Binding Year, UpdateSourceTrigger=PropertyChanged}" />
+    </StackPanel>
+</UserControl>

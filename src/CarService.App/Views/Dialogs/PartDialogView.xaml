@@ -1,0 +1,16 @@
+<UserControl x:Class="CarService.App.Views.Dialogs.PartDialogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Width="420" Margin="0,-16,0,0">
+        <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,16,0,6" Text="Артикул" />
+        <TextBox Style="{StaticResource Input.TextBox}" Text="{Binding Article, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,16,0,6" Text="Название" />
+        <TextBox Style="{StaticResource Input.TextBox}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,16,0,6" Text="Цена, ₽" />
+        <TextBox Style="{StaticResource Input.TextBox}" Text="{Binding Price, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,16,0,6" Text="Остаток" />
+        <TextBox Style="{StaticResource Input.TextBox}" Text="{Binding Stock, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,16,0,6" Text="Минимальный остаток" />
+        <TextBox Style="{StaticResource Input.TextBox}" Text="{Binding MinStock, UpdateSourceTrigger=PropertyChanged}" />
+    </StackPanel>
+</UserControl>
