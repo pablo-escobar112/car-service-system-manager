@@ -40,6 +40,21 @@ dotnet run --project src/CarService.App
 
 Таблицы создаются автоматически при первом запуске. При первом входе приложение предложит создать учётную запись администратора.
 
+Для запуска тестов нужен работающий PostgreSQL:
+
+```powershell
+$env:CARSERVICE_DB_PASSWORD = "ваш-пароль"
+dotnet test
+```
+
+Демо-данные (клиенты, автомобили, заказы) загружаются, если в `src/CarService.App/appsettings.json` включить `SeedDemoData`.
+
+## Интерфейс
+
+![Заказы](docs/images/app-orders.png)
+
+![Обзор](docs/images/app-dashboard.png)
+
 Подробности по этапам реализации смотрите в каталоге `docs/`.
 
 ## Документация
@@ -53,4 +68,6 @@ dotnet run --project src/CarService.App
 - [Стратегия тестирования](docs/testing.md)
 - [Правила Git](docs/version-control.md)
 - [Отчёт по этапу 1](docs/stage-1-report.md)
+- [Отчёт по этапу 2](docs/stage-2-report.md)
+- [Отчёт по этапу 3](docs/stage-3-report.md)
 - [Архитектурные решения](docs/decisions/)
