@@ -1,0 +1,56 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+                    xmlns:c="clr-namespace:CarService.App.Controls">
+
+    <Style x:Key="Window.Dark" TargetType="Window">
+        <Setter Property="Background" Value="{StaticResource BgPage}" />
+        <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontMain}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="UseLayoutRounding" Value="True" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+        <Setter Property="shell:WindowChrome.WindowChrome">
+            <Setter.Value>
+                <shell:WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Window">
+                    <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{StaticResource HairlineStrong}" BorderThickness="1">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="40" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                       Text="{TemplateBinding Title}" FontSize="12" Foreground="{StaticResource TextMuted}" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                                <Button x:Name="MinButton" Style="{StaticResource Button.Window}" Command="{x:Static SystemCommands.MinimizeWindowCommand}">
+                                    <c:Icon Data="{StaticResource IconMinus}" Size="16" />
+                                </Button>
+                                <Button x:Name="MaxButton" Style="{StaticResource Button.Window}" Command="{x:Static SystemCommands.MaximizeWindowCommand}">
+                                    <c:Icon Data="{StaticResource IconSquare}" Size="14" />
+                                </Button>
+                                <Button Style="{StaticResource Button.WindowClose}" Command="{x:Static SystemCommands.CloseWindowCommand}">
+                                    <c:Icon Data="{StaticResource IconX}" Size="16" />
+                                </Button>
+                            </StackPanel>
+                            <ContentPresenter Grid.Row="1" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="ResizeMode" Value="NoResize">
+                            <Setter TargetName="MinButton" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="MaxButton" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="WindowState" Value="Maximized">
+                            <Setter TargetName="Frame" Property="Padding" Value="7" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

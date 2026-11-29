@@ -1,0 +1,20 @@
+<UserControl x:Class="CarService.App.Views.Dialogs.UserDialogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Width="420" Margin="0,-16,0,0">
+        <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,16,0,6" Text="Логин" />
+        <TextBox Style="{StaticResource Input.TextBox}" Text="{Binding Login, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,16,0,6" Text="ФИО" />
+        <TextBox Style="{StaticResource Input.TextBox}" Text="{Binding FullName, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,16,0,6" Text="Роль" />
+        <ComboBox Style="{StaticResource Input.ComboBox}" ItemsSource="{Binding Roles}" SelectedItem="{Binding Role}">
+            <ComboBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Style="{StaticResource Text.Body}" Text="{Binding ., Converter={StaticResource RoleText}}" />
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,16,0,6" Text="Пароль" />
+        <PasswordBox Style="{StaticResource Input.Password}" PasswordChanged="OnPasswordChanged" />
+    </StackPanel>
+</UserControl>

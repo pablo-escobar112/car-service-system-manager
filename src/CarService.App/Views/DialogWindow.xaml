@@ -1,0 +1,28 @@
+<Window x:Class="CarService.App.Views.DialogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:CarService.App.ViewModels.Dialogs"
+        xmlns:dv="clr-namespace:CarService.App.Views.Dialogs"
+        Style="{StaticResource Window.Dark}" Title="Автосервис"
+        SizeToContent="WidthAndHeight" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:CustomerDialogViewModel}"><dv:CustomerDialogView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:VehicleDialogViewModel}"><dv:VehicleDialogView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PartDialogViewModel}"><dv:PartDialogView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:UserDialogViewModel}"><dv:UserDialogView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:OrderCreateDialogViewModel}"><dv:OrderCreateDialogView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:WorkDialogViewModel}"><dv:WorkDialogView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:OrderPartDialogViewModel}"><dv:OrderPartDialogView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ConfirmDialogViewModel}"><dv:ConfirmDialogView /></DataTemplate>
+    </Window.Resources>
+    <StackPanel Margin="32,8,32,28" MinWidth="420">
+        <TextBlock Style="{StaticResource Text.Heading}" Text="{Binding Title}" Margin="0,0,0,8" />
+        <ContentControl Content="{Binding}" Focusable="False" />
+        <TextBlock Style="{StaticResource Text.Error}" Margin="0,16,0,0" Text="{Binding ErrorMessage}" TextWrapping="Wrap"
+                   Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,28,0,0">
+            <Button Style="{StaticResource Button.Ghost}" Content="Отмена" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button x:Name="SubmitButton" Style="{StaticResource Button.Primary}" Margin="8,0,0,0" Content="{Binding SubmitText}" Command="{Binding SubmitCommand}" IsDefault="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>
