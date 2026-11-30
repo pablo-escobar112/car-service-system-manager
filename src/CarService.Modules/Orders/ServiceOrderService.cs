@@ -70,6 +70,11 @@ public sealed class ServiceOrderService(
             return OperationResult<ServiceOrderDetailsDto>.Fail(ErrorCodes.ValidationFailed, "Опишите неисправность");
         }
 
+        if (request.CreatedAt > DateOnly.FromDateTime(DateTime.Today))
+        {
+            return OperationResult<ServiceOrderDetailsDto>.Fail(ErrorCodes.ValidationFailed, "Дата заказа не может быть в будущем");
+        }
+
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var vehicle = await db.Vehicles.AsNoTracking().FirstOrDefaultAsync(v => v.Id == request.VehicleId, cancellationToken);
         if (vehicle is null || !await db.Customers.AnyAsync(c => c.Id == request.CustomerId, cancellationToken))
