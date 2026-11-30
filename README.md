@@ -70,4 +70,5 @@ dotnet test
 - [Отчёт по этапу 1](docs/stage-1-report.md)
 - [Отчёт по этапу 2](docs/stage-2-report.md)
 - [Отчёт по этапу 3](docs/stage-3-report.md)
+- [Отчёт по этапу 4](docs/stage-4-report.md)
 - [Архитектурные решения](docs/decisions/)

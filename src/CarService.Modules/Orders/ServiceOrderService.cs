@@ -70,6 +70,11 @@ public sealed class ServiceOrderService(
             return OperationResult<ServiceOrderDetailsDto>.Fail(ErrorCodes.ValidationFailed, "Опишите неисправность");
         }
 
+        if (request.CreatedAt > DateOnly.FromDateTime(DateTime.Today))
+        {
+            return OperationResult<ServiceOrderDetailsDto>.Fail(ErrorCodes.ValidationFailed, "Дата заказа не может быть в будущем");
+        }
+
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var vehicle = await db.Vehicles.AsNoTracking().FirstOrDefaultAsync(v => v.Id == request.VehicleId, cancellationToken);
         if (vehicle is null || !await db.Customers.AnyAsync(c => c.Id == request.CustomerId, cancellationToken))
@@ -225,11 +230,6 @@ public sealed class ServiceOrderService(
             return OperationResult<ServiceOrderDetailsDto>.Fail(ErrorCodes.ValidationFailed, "Количество должно быть больше нуля");
         }
 
-        if (request.UnitPrice < 0)
-        {
-            return OperationResult<ServiceOrderDetailsDto>.Fail(ErrorCodes.ValidationFailed, "Цена не может быть отрицательной");
-        }
-
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var order = await LoadAsync(db, id, true, cancellationToken);
         if (order is null)
@@ -262,7 +262,7 @@ public sealed class ServiceOrderService(
             PartId = part.Id,
             Part = part,
             Quantity = request.Quantity,
-            UnitPrice = decimal.Round(request.UnitPrice, 2)
+            UnitPrice = part.Price
         };
         db.OrderParts.Add(line);
 
