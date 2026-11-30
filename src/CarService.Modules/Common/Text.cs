@@ -10,5 +10,21 @@ internal static class Text
         return cleaned.Length == 0 ? null : cleaned;
     }
 
-    public static string NormalizePlate(string? value) => Clean(value).ToUpperInvariant();
+    private const string LatinLetters = "ABEKMHOPCTYX";
+    private const string CyrillicLetters = "АВЕКМНОРСТУХ";
+
+    public static string NormalizePlate(string? value)
+    {
+        var upper = Clean(value).ToUpperInvariant().ToCharArray();
+        for (var i = 0; i < upper.Length; i++)
+        {
+            var index = LatinLetters.IndexOf(upper[i]);
+            if (index >= 0)
+            {
+                upper[i] = CyrillicLetters[index];
+            }
+        }
+
+        return new string(upper);
+    }
 }
