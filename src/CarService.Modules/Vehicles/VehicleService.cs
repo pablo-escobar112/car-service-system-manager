@@ -30,12 +30,13 @@ public sealed class VehicleService(
             query = query.Where(v => v.CustomerId == customerId);
         }
 
-        var term = Text.Clean(search).ToLower();
+        var term = Text.Clean(search).ToLowerInvariant();
         if (term.Length > 0)
         {
+            var plateTerm = Text.NormalizePlate(search).ToLowerInvariant();
             query = query.Where(v => v.Make.ToLower().Contains(term)
                 || v.Model.ToLower().Contains(term)
-                || v.RegistrationNumber.ToLower().Contains(term)
+                || v.RegistrationNumber.ToLower().Contains(plateTerm)
                 || v.Customer.FullName.ToLower().Contains(term));
         }
 
