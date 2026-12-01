@@ -26,7 +26,7 @@ public sealed class CustomerService(
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var query = db.Customers.AsNoTracking();
 
-        var term = Text.Clean(search).ToLower();
+        var term = Text.Clean(search).ToLowerInvariant();
         if (term.Length > 0)
         {
             query = query.Where(c => c.FullName.ToLower().Contains(term) || c.Phone.Contains(term));
