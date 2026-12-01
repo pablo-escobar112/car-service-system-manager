@@ -1,5 +1,5 @@
-using CarService.Modules;
 using CarService.Data;
+using CarService.Modules;
 using CarService.Modules.Auth;
 using CarService.Modules.Common;
 using CarService.Modules.Customers;

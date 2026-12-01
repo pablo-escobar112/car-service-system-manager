@@ -65,4 +65,18 @@ public class DefectRegressionTests(DatabaseFixture fixture)
 
         Assert.False(result.IsSuccess);
     }
+
+    [Fact]
+    public async Task VehicleSearch_FindsCyrillicPlateByLatinInput()
+    {
+        await data.SignInAsync(UserRole.Manager);
+        var customer = await data.CreateCustomerAsync();
+        var vehicles = fixture.Get<IVehicleService>();
+        var digits = Random.Shared.Next(100, 999);
+        var created = await vehicles.CreateAsync(new SaveVehicleRequest(customer.Id, "Kia", "Rio", $"X{digits}KH77", 2020), CancellationToken.None);
+
+        var found = await vehicles.ListAsync(null, $"x{digits}kh", CancellationToken.None);
+
+        Assert.Contains(found, v => v.Id == created.Value!.Id);
+    }
 }

@@ -1,5 +1,5 @@
-using CarService.App.ViewModels.Dialogs;
 using System.Windows.Controls;
+using CarService.App.ViewModels.Dialogs;
 
 namespace CarService.App.Views.Dialogs;
 

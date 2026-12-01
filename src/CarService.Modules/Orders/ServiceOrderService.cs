@@ -39,11 +39,12 @@ public sealed class ServiceOrderService(
             query = query.Where(o => o.Status == filter.Status);
         }
 
-        var term = Text.Clean(filter.Search).ToLower();
+        var term = Text.Clean(filter.Search).ToLowerInvariant();
         if (term.Length > 0)
         {
+            var plateTerm = Text.NormalizePlate(filter.Search).ToLowerInvariant();
             query = query.Where(o => o.Customer.FullName.ToLower().Contains(term)
-                || o.Vehicle.RegistrationNumber.ToLower().Contains(term)
+                || o.Vehicle.RegistrationNumber.ToLower().Contains(plateTerm)
                 || o.Vehicle.Make.ToLower().Contains(term)
                 || o.Vehicle.Model.ToLower().Contains(term)
                 || o.Number.ToString().Contains(term));

@@ -155,7 +155,7 @@ public sealed class OrdersViewModel : PageViewModel
                 Items.Add(item);
             }
 
-            var restored = list.FirstOrDefault(i => i.Id == keep) ?? list.FirstOrDefault();
+            var restored = list.FirstOrDefault(i => i.Id == keep) ?? (list.Count > 0 ? list[0] : null);
             if (!Equals(restored, selected))
             {
                 selected = restored;

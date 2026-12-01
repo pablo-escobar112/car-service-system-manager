@@ -1,8 +1,8 @@
 using CarService.App.Infrastructure;
-using Microsoft.Extensions.Logging;
 using CarService.Contracts;
 using CarService.Modules.Orders;
 using CarService.Modules.Vehicles;
+using Microsoft.Extensions.Logging;
 
 namespace CarService.App.ViewModels.Dialogs;
 

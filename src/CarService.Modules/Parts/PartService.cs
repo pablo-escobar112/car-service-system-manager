@@ -25,7 +25,7 @@ public sealed class PartService(
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var query = db.Parts.AsNoTracking();
 
-        var term = Text.Clean(search).ToLower();
+        var term = Text.Clean(search).ToLowerInvariant();
         if (term.Length > 0)
         {
             query = query.Where(p => p.Name.ToLower().Contains(term) || p.Article.ToLower().Contains(term));
