@@ -47,6 +47,12 @@ $env:CARSERVICE_DB_PASSWORD = "ваш-пароль"
 dotnet test
 ```
 
+Тесты можно запустить целиком в Docker (PostgreSQL поднимется автоматически):
+
+```bash
+docker compose --profile tests run --rm tests
+```
+
 Демо-данные (клиенты, автомобили, заказы) загружаются, если в `src/CarService.App/appsettings.json` включить `SeedDemoData`.
 
 ## Интерфейс

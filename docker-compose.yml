@@ -17,5 +17,17 @@ services:
       timeout: 3s
       retries: 10
 
+  tests:
+    profiles: ["tests"]
+    build:
+      context: .
+      dockerfile: Dockerfile.tests
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      CARSERVICE_DB_PASSWORD: ${CARSERVICE_DB_PASSWORD:?Укажите CARSERVICE_DB_PASSWORD в файле .env}
+      CARSERVICE_TEST_HOST: postgres
+
 volumes:
   carservice-data:
