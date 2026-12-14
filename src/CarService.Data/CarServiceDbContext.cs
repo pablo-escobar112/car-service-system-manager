@@ -54,6 +54,7 @@ public class CarServiceDbContext(DbContextOptions<CarServiceDbContext> options) 
             e.Property(x => x.Price).HasPrecision(12, 2);
             e.Property(x => x.Version).IsRowVersion();
             e.HasIndex(x => x.Article).IsUnique();
+            e.ToTable(t => t.HasCheckConstraint("CK_parts_stock_non_negative", "\"Stock\" >= 0"));
         });
 
         modelBuilder.Entity<ServiceOrder>(e =>
@@ -64,6 +65,7 @@ public class CarServiceDbContext(DbContextOptions<CarServiceDbContext> options) 
             e.HasIndex(x => x.Number).IsUnique();
             e.Property(x => x.ProblemDescription).HasMaxLength(1000).IsRequired();
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Version).IsRowVersion();
             e.HasOne(x => x.Customer).WithMany(x => x.Orders).HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Vehicle).WithMany(x => x.Orders).HasForeignKey(x => x.VehicleId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => x.Status);
