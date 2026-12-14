@@ -4,8 +4,13 @@ namespace CarService.Modules.Orders;
 
 public static class OrderStatusRules
 {
+    /// <summary>Закрытый заказ (выдан или отменён): никакие изменения недопустимы.</summary>
     public static bool IsClosed(OrderStatus status) =>
         status is OrderStatus.Issued or OrderStatus.Cancelled;
+
+    /// <summary>Состав заказа (работы и запчасти) можно менять только в статусах «Создан» и «В работе».</summary>
+    public static bool IsEditable(OrderStatus status) =>
+        status is OrderStatus.Created or OrderStatus.InProgress;
 
     public static bool CanChange(OrderStatus from, OrderStatus to) => (from, to) switch
     {
