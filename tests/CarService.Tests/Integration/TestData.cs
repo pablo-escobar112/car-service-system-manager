@@ -11,8 +11,19 @@ namespace CarService.Tests.Integration;
 internal sealed class TestData(DatabaseFixture fixture)
 {
     private static int counter;
+    private static int plateCounter;
+    private const string PlateLetters = "АВЕКМНОРСТУХ";
 
     public static string Unique(string prefix) => $"{prefix}{Interlocked.Increment(ref counter)}{Guid.NewGuid():N}"[..14];
+
+    private static string NextPlate()
+    {
+        var n = Interlocked.Increment(ref plateCounter);
+        var a = PlateLetters[n % 12];
+        var b = PlateLetters[n / 12 % 12];
+        var c = PlateLetters[n / 144 % 12];
+        return $"{a}{100 + n % 900}{b}{c}{10 + n % 90}";
+    }
 
     public async Task SignInAsync(UserRole role)
     {
@@ -33,16 +44,16 @@ internal sealed class TestData(DatabaseFixture fixture)
     public async Task<CustomerDto> CreateCustomerAsync()
     {
         var result = await fixture.Get<ICustomerService>().CreateAsync(
-            new SaveCustomerRequest($"Клиент {Unique("c")}", "+7 905 111-22-33", null), CancellationToken.None);
-        Assert.True(result.IsSuccess);
+            new SaveCustomerRequest("Клиент Тестов", "+7 905 111-22-33", null), CancellationToken.None);
+        Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value!;
     }
 
     public async Task<VehicleDto> CreateVehicleAsync(Guid customerId)
     {
         var result = await fixture.Get<IVehicleService>().CreateAsync(
-            new SaveVehicleRequest(customerId, "Kia", "Rio", $"А{Random.Shared.Next(100, 999)}ВС{Random.Shared.Next(10, 99)}{Unique("p")[..3]}", 2020), CancellationToken.None);
-        Assert.True(result.IsSuccess);
+            new SaveVehicleRequest(customerId, "Kia", "Rio", NextPlate(), 2020), CancellationToken.None);
+        Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value!;
     }
 
@@ -50,7 +61,7 @@ internal sealed class TestData(DatabaseFixture fixture)
     {
         var result = await fixture.Get<IPartService>().CreateAsync(
             new SavePartRequest(Unique("ART"), "Тестовая запчасть", price, stock, 1), CancellationToken.None);
-        Assert.True(result.IsSuccess);
+        Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value!;
     }
 }
