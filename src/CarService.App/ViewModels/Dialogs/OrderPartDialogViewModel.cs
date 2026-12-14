@@ -49,7 +49,7 @@ public sealed class OrderPartDialogViewModel(IServiceOrderService orders, Guid o
             return "Количество должно быть целым числом";
         }
 
-        var result = await orders.AddPartAsync(orderId, new AddPartToOrderRequest(Part.Id, parsedQuantity, Part.Price), cancellationToken);
+        var result = await orders.AddPartAsync(orderId, new AddPartToOrderRequest(Part.Id, parsedQuantity), cancellationToken);
         return result.IsSuccess ? null : result.Error!.Message;
     }
 }
