@@ -75,6 +75,9 @@ public partial class App : Application
         catch (Exception exception)
         {
             logger.LogError(exception, "Не удалось подготовить базу данных");
+            MessageBox.Show("Не удалось подключиться к базе данных. Проверьте, что сервер PostgreSQL запущен и параметры подключения в appsettings.json указаны верно. Подробности записаны в журнал.", "Автосервис", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
         }
 
         ShowLogin();
