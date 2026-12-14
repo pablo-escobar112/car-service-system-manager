@@ -44,8 +44,7 @@ public sealed record WorkItemDto(
 
 public sealed record AddPartToOrderRequest(
     Guid PartId,
-    int Quantity,
-    decimal UnitPrice);
+    int Quantity);
 
 public sealed record OrderPartDto(
     Guid Id,
