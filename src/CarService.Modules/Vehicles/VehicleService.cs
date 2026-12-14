@@ -15,13 +15,25 @@ public interface IVehicleService
     Task<OperationResult> DeleteAsync(Guid id, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Правило целостности: владельца автомобиля можно сменить только если по нему нет ни одного заказа.
+/// Проверка и смена выполняются под блокировкой записи автомобиля, так же как и оформление заказа.
+/// </summary>
 public sealed class VehicleService(
     IDbContextFactory<CarServiceDbContext> factory,
     ISessionContext session,
     ILogger<VehicleService> logger) : IVehicleService
 {
+    private const string LockVehicleSql = """SELECT "Id" FROM vehicles WHERE "Id" = {0} FOR UPDATE""";
+    private const string PlateTakenMessage = "Автомобиль с таким госномером уже зарегистрирован";
+
     public async Task<IReadOnlyList<VehicleListItemDto>> ListAsync(Guid? customerId, string? search, CancellationToken cancellationToken)
     {
+        if (!session.IsSignedIn())
+        {
+            return [];
+        }
+
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var query = db.Vehicles.AsNoTracking();
 
@@ -48,6 +60,11 @@ public sealed class VehicleService(
 
     public async Task<OperationResult<VehicleDto>> CreateAsync(SaveVehicleRequest request, CancellationToken cancellationToken)
     {
+        if (!session.IsSignedIn())
+        {
+            return Access.NotSignedIn<VehicleDto>();
+        }
+
         var validation = Validate(request);
         if (validation is not null)
         {
@@ -63,7 +80,7 @@ public sealed class VehicleService(
         var plate = Text.NormalizePlate(request.RegistrationNumber);
         if (await db.Vehicles.AnyAsync(v => v.RegistrationNumber == plate, cancellationToken))
         {
-            return OperationResult<VehicleDto>.Fail(ErrorCodes.Conflict, "Автомобиль с таким госномером уже зарегистрирован");
+            return OperationResult<VehicleDto>.Fail(ErrorCodes.Conflict, PlateTakenMessage);
         }
 
         var vehicle = new Vehicle
@@ -76,7 +93,15 @@ public sealed class VehicleService(
             Year = request.Year
         };
         db.Vehicles.Add(vehicle);
-        await db.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (DbErrors.IsUniqueViolation(exception))
+        {
+            return OperationResult<VehicleDto>.Fail(ErrorCodes.Conflict, PlateTakenMessage);
+        }
 
         logger.LogInformation("Автомобиль {VehicleId} {Plate} добавлен клиенту {CustomerId}, автор {Actor}", vehicle.Id, plate, vehicle.CustomerId, session.CurrentUser?.Login);
         return OperationResult<VehicleDto>.Ok(ToDto(vehicle));
@@ -84,6 +109,11 @@ public sealed class VehicleService(
 
     public async Task<OperationResult<VehicleDto>> UpdateAsync(Guid id, SaveVehicleRequest request, CancellationToken cancellationToken)
     {
+        if (!session.IsSignedIn())
+        {
+            return Access.NotSignedIn<VehicleDto>();
+        }
+
         var validation = Validate(request);
         if (validation is not null)
         {
@@ -91,6 +121,9 @@ public sealed class VehicleService(
         }
 
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(LockVehicleSql, new object[] { id }, cancellationToken);
+
         var vehicle = await db.Vehicles.FirstOrDefaultAsync(v => v.Id == id, cancellationToken);
         if (vehicle is null)
         {
@@ -102,10 +135,16 @@ public sealed class VehicleService(
             return OperationResult<VehicleDto>.Fail(ErrorCodes.NotFound, "Клиент не найден");
         }
 
+        if (vehicle.CustomerId != request.CustomerId && await db.Orders.AnyAsync(o => o.VehicleId == id, cancellationToken))
+        {
+            logger.LogWarning("Автомобиль {VehicleId}: смена владельца отклонена, есть заказы", id);
+            return OperationResult<VehicleDto>.Fail(ErrorCodes.HasDependencies, "По автомобилю есть заказы, сменить владельца нельзя");
+        }
+
         var plate = Text.NormalizePlate(request.RegistrationNumber);
         if (await db.Vehicles.AnyAsync(v => v.RegistrationNumber == plate && v.Id != id, cancellationToken))
         {
-            return OperationResult<VehicleDto>.Fail(ErrorCodes.Conflict, "Автомобиль с таким госномером уже зарегистрирован");
+            return OperationResult<VehicleDto>.Fail(ErrorCodes.Conflict, PlateTakenMessage);
         }
 
         vehicle.CustomerId = request.CustomerId;
@@ -113,7 +152,16 @@ public sealed class VehicleService(
         vehicle.Model = Text.Clean(request.Model);
         vehicle.RegistrationNumber = plate;
         vehicle.Year = request.Year;
-        await db.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (DbErrors.IsUniqueViolation(exception))
+        {
+            return OperationResult<VehicleDto>.Fail(ErrorCodes.Conflict, PlateTakenMessage);
+        }
 
         logger.LogInformation("Автомобиль {VehicleId} изменён, автор {Actor}", id, session.CurrentUser?.Login);
         return OperationResult<VehicleDto>.Ok(ToDto(vehicle));
@@ -121,6 +169,11 @@ public sealed class VehicleService(
 
     public async Task<OperationResult> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
+        if (!session.IsSignedIn())
+        {
+            return Access.NotSignedIn();
+        }
+
         if (!session.IsAdministrator)
         {
             return OperationResult.Fail(ErrorCodes.Forbidden, "Удалять автомобили может только администратор");
@@ -139,21 +192,36 @@ public sealed class VehicleService(
         }
 
         db.Vehicles.Remove(vehicle);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (DbErrors.IsForeignKeyViolation(exception))
+        {
+            return OperationResult.Fail(ErrorCodes.HasDependencies, "По автомобилю есть заказы, удаление невозможно");
+        }
+
         logger.LogInformation("Автомобиль {VehicleId} удалён, автор {Actor}", id, session.CurrentUser?.Login);
         return OperationResult.Ok();
     }
 
     private static string? Validate(SaveVehicleRequest request)
     {
-        if (Text.Clean(request.Make).Length == 0 || Text.Clean(request.Model).Length == 0)
+        var make = Text.Clean(request.Make);
+        var model = Text.Clean(request.Model);
+        if (make.Length == 0 || model.Length == 0)
         {
             return "Укажите марку и модель";
         }
 
-        if (Text.NormalizePlate(request.RegistrationNumber).Length < 6)
+        if (make.Length > 64 || model.Length > 64)
         {
-            return "Укажите государственный номер";
+            return "Марка и модель: не более 64 символов";
+        }
+
+        if (!Text.IsValidPlate(Text.NormalizePlate(request.RegistrationNumber)))
+        {
+            return "Госномер: буква, 3 цифры, 2 буквы и код региона, например А123ВС77";
         }
 
         if (request.Year is not null && (request.Year < 1950 || request.Year > DateTime.Today.Year + 1))
