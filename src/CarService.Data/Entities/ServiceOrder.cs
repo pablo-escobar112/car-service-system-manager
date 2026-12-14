@@ -15,6 +15,7 @@ public class ServiceOrder
     public OrderStatus Status { get; set; } = OrderStatus.Created;
     public DateOnly CreatedAt { get; set; }
     public DateOnly? ClosedAt { get; set; }
+    public uint Version { get; set; }
     public List<WorkItem> Works { get; set; } = [];
     public List<OrderPart> Parts { get; set; } = [];
 }
