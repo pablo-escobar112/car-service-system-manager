@@ -57,7 +57,7 @@ public class OrderFlowTests(DatabaseFixture fixture)
         var part = await data.CreatePartAsync(stock: 10, price: 620m);
 
         var work = await Orders.AddWorkAsync(order.Order.Id, new AddWorkItemRequest("Замена колодок", null, 2200m), CancellationToken.None);
-        var withPart = await Orders.AddPartAsync(order.Order.Id, new AddPartToOrderRequest(part.Id, 3, part.Price), CancellationToken.None);
+        var withPart = await Orders.AddPartAsync(order.Order.Id, new AddPartToOrderRequest(part.Id, 3), CancellationToken.None);
 
         Assert.True(work.IsSuccess);
         Assert.True(withPart.IsSuccess);
@@ -75,7 +75,7 @@ public class OrderFlowTests(DatabaseFixture fixture)
         var order = await CreateOrderAsync();
         var part = await data.CreatePartAsync(stock: 2);
 
-        var result = await Orders.AddPartAsync(order.Order.Id, new AddPartToOrderRequest(part.Id, 5, part.Price), CancellationToken.None);
+        var result = await Orders.AddPartAsync(order.Order.Id, new AddPartToOrderRequest(part.Id, 5), CancellationToken.None);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(ErrorCodes.NotEnoughStock, result.Error!.ErrorCode);
@@ -87,7 +87,7 @@ public class OrderFlowTests(DatabaseFixture fixture)
     {
         var order = await CreateOrderAsync();
         var part = await data.CreatePartAsync(stock: 4);
-        var added = await Orders.AddPartAsync(order.Order.Id, new AddPartToOrderRequest(part.Id, 2, part.Price), CancellationToken.None);
+        var added = await Orders.AddPartAsync(order.Order.Id, new AddPartToOrderRequest(part.Id, 2), CancellationToken.None);
 
         var removed = await Orders.RemovePartAsync(order.Order.Id, added.Value!.Parts.Single().Id, CancellationToken.None);
 
@@ -140,15 +140,31 @@ public class OrderFlowTests(DatabaseFixture fixture)
     }
 
     [Fact]
-    public async Task Cancel_ReturnsReservedParts()
+    public async Task Completed_OrderCompositionIsLocked()
+    {
+        var order = await CreateOrderAsync();
+        var work = await Orders.AddWorkAsync(order.Order.Id, new AddWorkItemRequest("Диагностика", null, 1800m), CancellationToken.None);
+        await Orders.ChangeStatusAsync(order.Order.Id, new ChangeOrderStatusRequest("InProgress"), CancellationToken.None);
+        await Orders.ChangeStatusAsync(order.Order.Id, new ChangeOrderStatusRequest("Completed"), CancellationToken.None);
+
+        var removed = await Orders.RemoveWorkAsync(order.Order.Id, work.Value!.Works.Single().Id, CancellationToken.None);
+
+        Assert.False(removed.IsSuccess);
+        Assert.Equal(ErrorCodes.OrderLocked, removed.Error!.ErrorCode);
+    }
+
+    [Fact]
+    public async Task Cancel_ReturnsReservedPartsOnceAndZeroesCost()
     {
         var order = await CreateOrderAsync();
         var part = await data.CreatePartAsync(stock: 6);
-        await Orders.AddPartAsync(order.Order.Id, new AddPartToOrderRequest(part.Id, 4, part.Price), CancellationToken.None);
+        await Orders.AddPartAsync(order.Order.Id, new AddPartToOrderRequest(part.Id, 4), CancellationToken.None);
 
         var cancelled = await Orders.ChangeStatusAsync(order.Order.Id, new ChangeOrderStatusRequest("Cancelled"), CancellationToken.None);
 
         Assert.True(cancelled.IsSuccess);
+        Assert.Equal(0m, cancelled.Value!.Order.TotalCost);
+        Assert.Empty(cancelled.Value.Parts);
         Assert.Equal(6, (await Parts.ListAsync(part.Article, false, CancellationToken.None)).Single().Stock);
     }
 
