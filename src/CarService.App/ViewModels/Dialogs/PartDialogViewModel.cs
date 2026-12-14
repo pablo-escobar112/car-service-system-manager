@@ -56,9 +56,25 @@ public sealed class PartDialogViewModel(IPartService service, PartDto? existing 
         }
 
         var request = new SavePartRequest(Article, Name, parsedPrice, parsedStock, parsedMin);
-        var result = existing is null
-            ? await service.CreateAsync(request, cancellationToken)
-            : await service.UpdateAsync(existing.Id, request, cancellationToken);
-        return result.IsSuccess ? null : result.Error!.Message;
+        if (existing is null)
+        {
+            var created = await service.CreateAsync(request, cancellationToken);
+            return created.IsSuccess ? null : created.Error!.Message;
+        }
+
+        var updated = await service.UpdateAsync(existing.Id, request, cancellationToken);
+        if (!updated.IsSuccess)
+        {
+            return updated.Error!.Message;
+        }
+
+        // Остаток меняется отдельной операцией корректировки с проверкой того, что остаток не изменился с момента открытия карточки.
+        if (parsedStock != existing.Stock)
+        {
+            var adjusted = await service.AdjustStockAsync(existing.Id, new StockAdjustmentRequest(existing.Stock, parsedStock), cancellationToken);
+            return adjusted.IsSuccess ? null : adjusted.Error!.Message;
+        }
+
+        return null;
     }
 }
