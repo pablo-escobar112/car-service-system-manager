@@ -22,6 +22,11 @@ public sealed class UserService(
 {
     public async Task<IReadOnlyList<UserDto>> ListAsync(CancellationToken cancellationToken)
     {
+        if (!session.IsAdministrator)
+        {
+            return Array.Empty<UserDto>();
+        }
+
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var users = await db.Users.AsNoTracking().OrderBy(u => u.FullName).ToListAsync(cancellationToken);
         return users.Select(UserMapper.ToDto).ToList();
@@ -29,6 +34,11 @@ public sealed class UserService(
 
     public async Task<OperationResult<UserDto>> CreateAsync(CreateUserRequest request, CancellationToken cancellationToken)
     {
+        if (!session.IsSignedIn())
+        {
+            return Access.NotSignedIn<UserDto>();
+        }
+
         if (!session.IsAdministrator)
         {
             return OperationResult<UserDto>.Fail(ErrorCodes.Forbidden, "Создавать пользователей может только администратор");
@@ -57,7 +67,15 @@ public sealed class UserService(
             IsActive = true
         };
         db.Users.Add(user);
-        await db.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
+        {
+            return OperationResult<UserDto>.Fail(ErrorCodes.Conflict, "Пользователь с таким логином уже есть");
+        }
 
         logger.LogInformation("Пользователь {Login} создан, роль {Role}, автор {Actor}", user.Login, user.Role, session.CurrentUser?.Login);
         return OperationResult<UserDto>.Ok(UserMapper.ToDto(user));
@@ -65,6 +83,11 @@ public sealed class UserService(
 
     public async Task<OperationResult> SetActiveAsync(Guid userId, bool isActive, CancellationToken cancellationToken)
     {
+        if (!session.IsSignedIn())
+        {
+            return Access.NotSignedIn();
+        }
+
         if (!session.IsAdministrator)
         {
             return OperationResult.Fail(ErrorCodes.Forbidden, "Менять доступ может только администратор");
