@@ -23,13 +23,21 @@ public sealed class CustomerService(
 {
     public async Task<IReadOnlyList<CustomerListItemDto>> ListAsync(string? search, CancellationToken cancellationToken)
     {
+        if (!session.IsSignedIn())
+        {
+            return Array.Empty<CustomerListItemDto>();
+        }
+
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var query = db.Customers.AsNoTracking();
 
         var term = Text.Clean(search).ToLowerInvariant();
+        var digits = Text.Digits(search);
         if (term.Length > 0)
         {
-            query = query.Where(c => c.FullName.ToLower().Contains(term) || c.Phone.Contains(term));
+            query = digits.Length > 0
+                ? query.Where(c => c.FullName.ToLower().Contains(term) || c.Phone.Contains(digits))
+                : query.Where(c => c.FullName.ToLower().Contains(term));
         }
 
         return await query
@@ -40,7 +48,12 @@ public sealed class CustomerService(
 
     public async Task<OperationResult<CustomerDto>> CreateAsync(SaveCustomerRequest request, CancellationToken cancellationToken)
     {
-        var validation = Validate(request);
+        if (!session.IsSignedIn())
+        {
+            return Access.NotSignedIn<CustomerDto>();
+        }
+
+        var validation = Validate(request, out var name, out var phone, out var email);
         if (validation is not null)
         {
             return OperationResult<CustomerDto>.Fail(ErrorCodes.ValidationFailed, validation);
@@ -50,9 +63,9 @@ public sealed class CustomerService(
         var customer = new Customer
         {
             Id = Guid.NewGuid(),
-            FullName = Text.Clean(request.FullName),
-            Phone = Text.Clean(request.Phone),
-            Email = Text.CleanOrNull(request.Email)
+            FullName = name,
+            Phone = phone,
+            Email = email
         };
         db.Customers.Add(customer);
         await db.SaveChangesAsync(cancellationToken);
@@ -63,7 +76,12 @@ public sealed class CustomerService(
 
     public async Task<OperationResult<CustomerDto>> UpdateAsync(Guid id, SaveCustomerRequest request, CancellationToken cancellationToken)
     {
-        var validation = Validate(request);
+        if (!session.IsSignedIn())
+        {
+            return Access.NotSignedIn<CustomerDto>();
+        }
+
+        var validation = Validate(request, out var name, out var phone, out var email);
         if (validation is not null)
         {
             return OperationResult<CustomerDto>.Fail(ErrorCodes.ValidationFailed, validation);
@@ -76,9 +94,9 @@ public sealed class CustomerService(
             return OperationResult<CustomerDto>.Fail(ErrorCodes.NotFound, "Клиент не найден");
         }
 
-        customer.FullName = Text.Clean(request.FullName);
-        customer.Phone = Text.Clean(request.Phone);
-        customer.Email = Text.CleanOrNull(request.Email);
+        customer.FullName = name;
+        customer.Phone = phone;
+        customer.Email = email;
         await db.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation("Клиент {CustomerId} изменён, автор {Actor}", id, session.CurrentUser?.Login);
@@ -87,6 +105,11 @@ public sealed class CustomerService(
 
     public async Task<OperationResult> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
+        if (!session.IsSignedIn())
+        {
+            return Access.NotSignedIn();
+        }
+
         if (!session.IsAdministrator)
         {
             return OperationResult.Fail(ErrorCodes.Forbidden, "Удалять клиентов может только администратор");
@@ -107,26 +130,39 @@ public sealed class CustomerService(
         }
 
         db.Customers.Remove(customer);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (DbErrors.IsForeignKeyViolation(ex))
+        {
+            return OperationResult.Fail(ErrorCodes.HasDependencies, "У клиента появились связанные записи, удаление невозможно");
+        }
+
         logger.LogInformation("Клиент {CustomerId} удалён, автор {Actor}", id, session.CurrentUser?.Login);
         return OperationResult.Ok();
     }
 
-    private static string? Validate(SaveCustomerRequest request)
+    private static string? Validate(SaveCustomerRequest request, out string name, out string phone, out string? email)
     {
-        if (Text.Clean(request.FullName).Length < 3)
+        name = Text.Clean(request.FullName);
+        phone = string.Empty;
+        email = Text.CleanOrNull(request.Email);
+
+        if (!Text.IsValidPersonName(name))
         {
-            return "Укажите ФИО клиента";
+            return "ФИО: от 3 до 128 символов, только буквы, пробелы, дефис и точка";
         }
 
-        var digits = Text.Clean(request.Phone).Count(char.IsDigit);
-        if (digits < 10 || digits > 15)
+        var normalizedPhone = Text.NormalizePhone(request.Phone);
+        if (normalizedPhone is null)
         {
-            return "Телефон: от 10 до 15 цифр";
+            return "Телефон: от 10 до 15 цифр, допустимы пробелы, дефис, скобки и плюс в начале";
         }
 
-        var email = Text.CleanOrNull(request.Email);
-        if (email is not null && !MailAddress.TryCreate(email, out _))
+        phone = normalizedPhone;
+
+        if (email is not null && (email.Length > 128 || !MailAddress.TryCreate(email, out _)))
         {
             return "Некорректный адрес электронной почты";
         }
