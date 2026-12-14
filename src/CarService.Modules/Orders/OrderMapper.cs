@@ -9,19 +9,24 @@ internal static class OrderMapper
     public static string VehicleTitle(Vehicle vehicle) =>
         $"{vehicle.Make} {vehicle.Model}, {vehicle.RegistrationNumber}";
 
-    public static decimal TotalCost(ServiceOrder order) =>
-        PricingCalculator.Calculate(
-            order.Works.Select(w => w.Price),
-            order.Parts.Select(p => (p.Quantity, p.UnitPrice))).Total;
+    /// <summary>Стоимость отменённого заказа равна нулю: работы не оплачиваются, запчасти возвращены на склад.</summary>
+    private static (decimal WorkTotal, decimal PartsTotal, decimal Total) Totals(ServiceOrder order)
+    {
+        var cancelled = order.Status == OrderStatus.Cancelled;
+        var works = cancelled ? Enumerable.Empty<decimal>() : order.Works.Select(w => w.Price);
+        var parts = cancelled ? Enumerable.Empty<(int Quantity, decimal UnitPrice)>() : order.Parts.Select(p => (p.Quantity, p.UnitPrice));
+        var totals = PricingCalculator.Calculate(works, parts);
+        return (totals.WorkTotal, totals.PartsTotal, totals.Total);
+    }
+
+    public static decimal TotalCost(ServiceOrder order) => Totals(order).Total;
 
     public static ServiceOrderListItemDto ToListItem(ServiceOrder order) =>
         new(order.Id, order.Number, order.Customer.FullName, VehicleTitle(order.Vehicle), order.Status, order.CreatedAt, TotalCost(order));
 
     public static ServiceOrderDetailsDto ToDetails(ServiceOrder order)
     {
-        var totals = PricingCalculator.Calculate(
-            order.Works.Select(w => w.Price),
-            order.Parts.Select(p => (p.Quantity, p.UnitPrice)));
+        var totals = Totals(order);
 
         var header = new ServiceOrderDto(
             order.Id,
