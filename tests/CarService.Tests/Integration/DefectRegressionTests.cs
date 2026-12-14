@@ -39,7 +39,7 @@ public class DefectRegressionTests(DatabaseFixture fixture)
     }
 
     [Fact]
-    public async Task AddPart_UsesCatalogPrice_NotRequestPrice()
+    public async Task AddPart_UsesCatalogPrice()
     {
         await data.SignInAsync(UserRole.Administrator);
         var customer = await data.CreateCustomerAsync();
@@ -48,7 +48,7 @@ public class DefectRegressionTests(DatabaseFixture fixture)
         var order = (await orders.CreateAsync(new CreateServiceOrderRequest(customer.Id, vehicle.Id, "Проверка", DateOnly.FromDateTime(DateTime.Today)), CancellationToken.None)).Value!;
         var part = await data.CreatePartAsync(10, 1000m);
 
-        var result = await orders.AddPartAsync(order.Order.Id, new AddPartToOrderRequest(part.Id, 1, 1m), CancellationToken.None);
+        var result = await orders.AddPartAsync(order.Order.Id, new AddPartToOrderRequest(part.Id, 1), CancellationToken.None);
 
         Assert.Equal(1000m, result.Value!.Order.PartsTotal);
     }
