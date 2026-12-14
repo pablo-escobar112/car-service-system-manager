@@ -1,5 +1,7 @@
 using CarService.Contracts;
 using CarService.Data;
+using CarService.Data.Entities;
+using CarService.Modules.Common;
 using CarService.Modules.Orders;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,13 +12,25 @@ public interface IDashboardService
     Task<DashboardDto> GetAsync(DateOnly today, CancellationToken cancellationToken);
 }
 
-public sealed class DashboardService(IDbContextFactory<CarServiceDbContext> factory) : IDashboardService
+public sealed class DashboardService(IDbContextFactory<CarServiceDbContext> factory, ISessionContext session) : IDashboardService
 {
     private const int MonthsInChart = 6;
     private const int RecentOrdersCount = 6;
 
     public async Task<DashboardDto> GetAsync(DateOnly today, CancellationToken cancellationToken)
     {
+        if (!session.IsSignedIn())
+        {
+            return new DashboardDto(
+                0,
+                0,
+                0,
+                0,
+                0,
+                new List<MonthRevenueDto>(),
+                new List<ServiceOrder>().Select(OrderMapper.ToListItem).ToList());
+        }
+
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
 
         var thisMonth = new DateOnly(today.Year, today.Month, 1);
