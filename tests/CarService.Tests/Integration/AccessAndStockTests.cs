@@ -64,7 +64,7 @@ public class AccessAndStockTests(DatabaseFixture fixture)
     }
 
     [Theory]
-    [InlineData("Иван", "+7 905 111-22-33")]
+    [InlineData("Ив", "+7 905 111-22-33")]
     [InlineData("Иван 123", "+7 905 111-22-33")]
     [InlineData("Иван Петров", "12345")]
     [InlineData("Иван Петров", "+7 905 abc-22-33")]
