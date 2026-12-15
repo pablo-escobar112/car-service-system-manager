@@ -3,10 +3,17 @@ using System.IO;
 using System.Windows;
 using System.Windows.Markup;
 using CarService.App.Infrastructure;
+using CarService.App.Infrastructure.Server;
 using CarService.App.ViewModels;
 using CarService.App.Views;
-using CarService.Data;
-using CarService.Modules;
+using CarService.Modules.Auth;
+using CarService.Modules.Common;
+using CarService.Modules.Customers;
+using CarService.Modules.Orders;
+using CarService.Modules.Parts;
+using CarService.Modules.Reports;
+using CarService.Modules.Users;
+using CarService.Modules.Vehicles;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -16,6 +23,7 @@ namespace CarService.App;
 
 public partial class App : Application
 {
+    public const string DefaultServerUrl = "http://localhost:5080";
     private ServiceProvider? provider;
     private ILogger<App>? logger;
 
@@ -29,13 +37,15 @@ public partial class App : Application
         Thread.CurrentThread.CurrentCulture = culture;
         FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement), new FrameworkPropertyMetadata(XmlLanguage.GetLanguage("ru-RU")));
 
+        // Адрес сервера: appsettings.json (Server:Url) или переменная CARSERVICE_Server__Url. Параметров PostgreSQL у клиента нет.
         var configuration = new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
             .AddJsonFile("appsettings.json", optional: false)
             .AddEnvironmentVariables("CARSERVICE_")
             .Build();
-
-        var settings = configuration.GetSection("Database").Get<DatabaseSettings>() ?? new DatabaseSettings();
+        var serverUrl = configuration["Server:Url"];
+        if (string.IsNullOrWhiteSpace(serverUrl))
+            serverUrl = DefaultServerUrl;
 
         var logPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CarService", "logs", "carservice-.log");
         var serilog = new LoggerConfiguration()
@@ -46,8 +56,16 @@ public partial class App : Application
 
         var services = new ServiceCollection();
         services.AddLogging(builder => builder.AddSerilog(serilog, dispose: true));
-        services.AddCarServiceData(settings);
-        services.AddCarServiceModules();
+        // Все операции выполняет сервер: интерфейсы модулей реализованы вызовами HTTP API.
+        services.AddSingleton(new ServerClient(serverUrl));
+        services.AddSingleton<ISessionContext, SessionContext>();
+        services.AddSingleton<IAuthService, RemoteAuthService>();
+        services.AddSingleton<IUserService, RemoteUserService>();
+        services.AddSingleton<ICustomerService, RemoteCustomerService>();
+        services.AddSingleton<IVehicleService, RemoteVehicleService>();
+        services.AddSingleton<IPartService, RemotePartService>();
+        services.AddSingleton<IServiceOrderService, RemoteServiceOrderService>();
+        services.AddSingleton<IDashboardService, RemoteDashboardService>();
         services.AddSingleton<IDialogService, DialogService>();
         services.AddTransient<LoginViewModel>();
         services.AddTransient<ShellViewModel>();
@@ -70,12 +88,13 @@ public partial class App : Application
 
         try
         {
-            await provider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
+            // Проверка связи с сервером; базу данных сервер создаёт сам.
+            await provider.GetRequiredService<IAuthService>().HasUsersAsync(CancellationToken.None);
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Не удалось подготовить базу данных");
-            MessageBox.Show("Не удалось подключиться к базе данных. Проверьте, что сервер PostgreSQL запущен и параметры подключения в appsettings.json указаны верно. Подробности записаны в журнал.", "Автосервис", MessageBoxButton.OK, MessageBoxImage.Error);
+            logger.LogError(exception, "Сервер недоступен: {Url}", serverUrl);
+            MessageBox.Show($"Не удалось подключиться к серверу автосервиса ({serverUrl}). Проверьте, что сервер запущен (docker compose up -d) и адрес Server:Url в appsettings.json указан верно. Подробности записаны в журнал.", "Автосервис", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
             return;
         }
