@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>CarService.Server</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CarService.Contracts\CarService.Contracts.csproj" />
+    <ProjectReference Include="..\CarService.Data\CarService.Data.csproj" />
+    <ProjectReference Include="..\CarService.Modules\CarService.Modules.csproj" />
+  </ItemGroup>
+</Project>
