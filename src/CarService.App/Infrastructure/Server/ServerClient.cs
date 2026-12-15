@@ -48,7 +48,7 @@ public sealed class ServerClient
             if (!response.IsSuccessStatusCode)
             {
                 var error = await ReadErrorAsync(response, ct);
-                return OperationResult<T>.Fail(error.Code, error.Message);
+                return OperationResult<T>.Fail(error.ErrorCode, error.Message);
             }
             var value = await response.Content.ReadFromJsonAsync<T>(Json, ct);
             return value is null
@@ -69,7 +69,7 @@ public sealed class ServerClient
             if (response.IsSuccessStatusCode)
                 return OperationResult.Ok();
             var error = await ReadErrorAsync(response, ct);
-            return OperationResult.Fail(error.Code, error.Message);
+            return OperationResult.Fail(error.ErrorCode, error.Message);
         }
         catch (Exception exception) when (IsTransport(exception, ct))
         {
@@ -125,7 +125,7 @@ public sealed class ServerClient
         try
         {
             var error = await response.Content.ReadFromJsonAsync<ApiErrorDto>(Json, ct);
-            if (error is not null && !string.IsNullOrEmpty(error.Code))
+            if (error is not null && !string.IsNullOrEmpty(error.ErrorCode))
                 return error;
         }
         catch (Exception)

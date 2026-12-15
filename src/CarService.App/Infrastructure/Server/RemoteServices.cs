@@ -31,7 +31,7 @@ public sealed class RemoteAuthService(ServerClient server, ISessionContext sessi
     {
         var result = await server.SendAsync<LoginResponseDto>(HttpMethod.Post, "api/auth/login", request, cancellationToken);
         if (!result.IsSuccess || result.Value is null)
-            return OperationResult<UserDto>.Fail(result.Error?.Code ?? ErrorCodes.Unauthorized, result.Error?.Message ?? "Не удалось войти.");
+            return OperationResult<UserDto>.Fail(result.Error?.ErrorCode ?? ErrorCodes.Unauthorized, result.Error?.Message ?? "Не удалось войти.");
         server.Token = result.Value.Token;
         session.SignIn(result.Value.User);
         return OperationResult<UserDto>.Ok(result.Value.User);
