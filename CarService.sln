@@ -1,4 +1,4 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -16,6 +16,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CarService.Tests", "tests\CarService.Tests\CarService.Tests.csproj", "{52894B88-BC9F-427D-85FB-B5E0376DD8A2}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CarService.App", "src\CarService.App\CarService.App.csproj", "{5BBF845C-FD92-4661-A7A1-794F89489FAA}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CarService.Server", "src\CarService.Server\CarService.Server.csproj", "{7C1F2A44-5B3E-4D2A-9F61-3E8B0C9D1A27}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -87,6 +89,18 @@ Global
 		{5BBF845C-FD92-4661-A7A1-794F89489FAA}.Release|x64.Build.0 = Release|Any CPU
 		{5BBF845C-FD92-4661-A7A1-794F89489FAA}.Release|x86.ActiveCfg = Release|Any CPU
 		{5BBF845C-FD92-4661-A7A1-794F89489FAA}.Release|x86.Build.0 = Release|Any CPU
+		{7C1F2A44-5B3E-4D2A-9F61-3E8B0C9D1A27}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7C1F2A44-5B3E-4D2A-9F61-3E8B0C9D1A27}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7C1F2A44-5B3E-4D2A-9F61-3E8B0C9D1A27}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{7C1F2A44-5B3E-4D2A-9F61-3E8B0C9D1A27}.Debug|x64.Build.0 = Debug|Any CPU
+		{7C1F2A44-5B3E-4D2A-9F61-3E8B0C9D1A27}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{7C1F2A44-5B3E-4D2A-9F61-3E8B0C9D1A27}.Debug|x86.Build.0 = Debug|Any CPU
+		{7C1F2A44-5B3E-4D2A-9F61-3E8B0C9D1A27}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7C1F2A44-5B3E-4D2A-9F61-3E8B0C9D1A27}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7C1F2A44-5B3E-4D2A-9F61-3E8B0C9D1A27}.Release|x64.ActiveCfg = Release|Any CPU
+		{7C1F2A44-5B3E-4D2A-9F61-3E8B0C9D1A27}.Release|x64.Build.0 = Release|Any CPU
+		{7C1F2A44-5B3E-4D2A-9F61-3E8B0C9D1A27}.Release|x86.ActiveCfg = Release|Any CPU
+		{7C1F2A44-5B3E-4D2A-9F61-3E8B0C9D1A27}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -97,5 +111,6 @@ Global
 		{B2D8378E-CF7E-4F3A-BB66-0E0AD9E1C59B} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{52894B88-BC9F-427D-85FB-B5E0376DD8A2} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{5BBF845C-FD92-4661-A7A1-794F89489FAA} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{7C1F2A44-5B3E-4D2A-9F61-3E8B0C9D1A27} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

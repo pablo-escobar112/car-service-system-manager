@@ -1,3 +1,4 @@
+# Запуск: создайте .env (CARSERVICE_DB_PASSWORD=...), затем docker compose up -d --build
 services:
   postgres:
     image: postgres:16
@@ -7,8 +8,9 @@ services:
       POSTGRES_DB: carservice
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${CARSERVICE_DB_PASSWORD:?Укажите CARSERVICE_DB_PASSWORD в файле .env}
+    # Порт на компьютере можно сменить в .env (CARSERVICE_DB_PORT), если 5432 занят установленным PostgreSQL
     ports:
-      - "5432:5432"
+      - "${CARSERVICE_DB_PORT:-5432}:5432"
     volumes:
       - carservice-data:/var/lib/postgresql/data
     healthcheck:
@@ -16,6 +18,23 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    container_name: carservice-server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      CARSERVICE_DB_PASSWORD: ${CARSERVICE_DB_PASSWORD:?Укажите CARSERVICE_DB_PASSWORD в файле .env}
+      Database__Host: postgres
+      Database__Port: "5432"
+      Database__SeedDemoData: ${CARSERVICE_SEED_DEMO:-false}
+    ports:
+      - "${CARSERVICE_SERVER_PORT:-5080}:8080"
 
   tests:
     profiles: ["tests"]
