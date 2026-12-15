@@ -10,11 +10,13 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.0.2" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.9" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="9.0.9" />
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\CarService.Contracts\CarService.Contracts.csproj" />
     <ProjectReference Include="..\..\src\CarService.Data\CarService.Data.csproj" />
     <ProjectReference Include="..\..\src\CarService.Modules\CarService.Modules.csproj" />
+    <ProjectReference Include="..\..\src\CarService.Server\CarService.Server.csproj" />
   </ItemGroup>
 </Project>
