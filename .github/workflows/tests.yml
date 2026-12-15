@@ -12,7 +12,6 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_DB: carservice
           POSTGRES_PASSWORD: ci-only-password
         ports:
           - 5432:5432
@@ -21,13 +20,19 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+    env:
+      CARSERVICE_DB_PASSWORD: ci-only-password
+      CARSERVICE_TEST_HOST: localhost
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 9.0.x
-      - run: dotnet restore tests/CarService.Tests/CarService.Tests.csproj
-      - run: dotnet test tests/CarService.Tests/CarService.Tests.csproj --no-restore
-        env:
-          CARSERVICE_DB_PASSWORD: ci-only-password
-          CARSERVICE_TEST_HOST: localhost
+      - name: Build server
+        run: dotnet build src/CarService.Server/CarService.Server.csproj
+      - name: Build desktop client
+        run: dotnet build src/CarService.App/CarService.App.csproj -p:EnableWindowsTargeting=true
+      - name: Test
+        run: dotnet test tests/CarService.Tests/CarService.Tests.csproj
+      - name: Build server image
+        run: docker build -f Dockerfile.server -t carservice-server .
